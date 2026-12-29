@@ -1,0 +1,17 @@
+name: ZiCON DevCloud Deploy
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  frontend:
+    uses: <your-github-username>/zicon-pipeline-templates/.github/workflows/reusable-frontend-gitops.yml@main
+    with:
+      app_name: demo-react-vite
+      working_directory: '.'
+      docker_image: <your-dockerhub-username>/demo-react-vite
+      k8s_manifest_path: kubernetes/frontend-deployment.yml
+      argocd_app_name: demo-react-vite
+    secrets: inherit
