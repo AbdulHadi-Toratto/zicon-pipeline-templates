@@ -9,7 +9,7 @@ jobs:
   frontend:
     uses: AbdulHadi-Toratto/zicon-pipeline-templates/.github/workflows/reusable-frontend-gitops.yml@main
     with:
-      app_name: demo-react-vite
+      app_name: pipeline-playground
       working_directory: '.'
       docker_image: abdulhadi3906/pipeline-playground
       k8s_manifest_path: kubernetes/deployment.yml
