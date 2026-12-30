@@ -30,11 +30,11 @@ on:
       DOCKER_PASSWORD:
         required: true
       ARGOCD_SERVER:
-        required: true
+        required: false
       ARGOCD_USERNAME:
-        required: true
+        required: false
       ARGOCD_PASSWORD:
-        required: true
+        required: false
 
 permissions:
   contents: write
@@ -115,8 +115,8 @@ jobs:
           git config user.email "actions@github.com"
           git add ${{ inputs.k8s_manifest_path }}
           git commit -m "chore: update ${{ inputs.app_name }} image to v1-${{ github.run_number }} [skip ci]" || echo "No changes to commit"
-          git pull --rebase origin main
-          git push origin main
+          git pull --rebase origin ${{ github.ref_name }}
+          git push origin ${{ github.ref_name }}
 
   argo_sync:
     name: ArgoCD Sync (${{ inputs.app_name }})
@@ -127,15 +127,28 @@ jobs:
       ARGOCD_USERNAME: ${{ secrets.ARGOCD_USERNAME }}
       ARGOCD_PASSWORD: ${{ secrets.ARGOCD_PASSWORD }}
     steps:
+      - name: Check if ArgoCD secrets are configured
+        id: check_argo
+        run: |
+          if [ -n "$ARGOCD_SERVER" ] && [ -n "$ARGOCD_USERNAME" ] && [ -n "$ARGOCD_PASSWORD" ]; then
+            echo "enabled=true" >> $GITHUB_OUTPUT
+          else
+            echo "enabled=false" >> $GITHUB_OUTPUT
+            echo "ArgoCD secrets not provided; skipping sync."
+          fi
+
       - name: Install ArgoCD CLI
+        if: steps.check_argo.outputs.enabled == 'true'
         run: |
           sudo curl -sSL -o /usr/local/bin/argocd https://github.com/argoproj/argo-cd/releases/latest/download/argocd-linux-amd64
           sudo chmod +x /usr/local/bin/argocd
 
       - name: Logout stale ArgoCD context
+        if: steps.check_argo.outputs.enabled == 'true'
         run: argocd logout $ARGOCD_SERVER || true
 
       - name: Login & Sync ArgoCD Application
+        if: steps.check_argo.outputs.enabled == 'true'
         run: |
           argocd login $ARGOCD_SERVER --username $ARGOCD_USERNAME --password $ARGOCD_PASSWORD --insecure
           argocd app sync ${{ inputs.argocd_app_name }}
