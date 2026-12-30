@@ -117,8 +117,8 @@ jobs:
           git config user.email "actions@github.com"
           git add ${{ inputs.k8s_manifest_path }}
           git commit -m "chore: update ${{ inputs.app_name }} image to v1-${{ github.run_number }} [skip ci]" || echo "No changes to commit"
-          git pull --rebase origin main
-          git push origin main
+          git pull --rebase origin ${{ github.ref_name }}
+          git push origin ${{ github.ref_name }}
 
   argo_sync:
     name: ArgoCD Sync (${{ inputs.app_name }})
